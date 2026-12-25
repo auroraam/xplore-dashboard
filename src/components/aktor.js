@@ -555,7 +555,7 @@ export default function DashboardAktor({ filters, userRole, onSimulateLogin }) {
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-black">
         <Card title="Top 5 Nama">
           <HBarChart type="nama" aggKey="nama" filters={filters} />
         </Card>
@@ -564,7 +564,7 @@ export default function DashboardAktor({ filters, userRole, onSimulateLogin }) {
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-black">
         <Card title="Top 5 Organisasi Berpengaruh dalam Berita">
           <OrganisasiBerpengaruhChart filters={filters} />
         </Card>

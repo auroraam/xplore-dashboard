@@ -274,7 +274,8 @@ export default function DashboardBerita({ filters, userRole, onSimulateLogin }) 
         <TabelKunci filters={filters} />
       </Card>
 
-      <Card title="Pengaruh dalam SDG (Sustainable Development Goals)">
+      <Card title="Pengaruh dalam SDG (Sustainable Development Goals)"
+      className="text-black">
         <SDGChart filters={filters} />
       </Card>
 

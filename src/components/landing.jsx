@@ -43,7 +43,7 @@ export default function PremiumPaywall({ onSimulateLogin }) {
           onClick={() => setShowPlans(true)} // Buka pop-up plans
           className="px-6 py-2.5 bg-gradient-to-r from-indigo-500 to-purple-500 text-white font-medium rounded-lg hover:opacity-90 transition-opacity shadow-md"
         >
-          Upgrade Sekarang ✨
+          Tingkatkan Sekarang ✨
         </button>
       </div>
 
