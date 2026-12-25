@@ -10,10 +10,6 @@
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
-    "@grafana/data": "^11.3.0",
-    "@grafana/runtime": "^11.3.0",
-    "@grafana/scenes": "^7.4.0",
-    "@grafana/ui": "^11.3.0",
     "d3-geo": "^3.1.1",
     "mongodb": "^7.2.0",
     "next": "16.2.4",
