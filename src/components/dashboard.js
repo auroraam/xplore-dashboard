@@ -629,7 +629,7 @@ export default function DashboardContent({ filters, userRole, onOpenPlans }) {
                 onClick={onOpenPlans} 
                 className="bg-gradient-to-r from-indigo-500 to-purple-500 text-white text-xs font-semibold px-5 py-2 rounded-lg hover:opacity-90 transition-opacity shadow-sm"
               >
-                Upgrade Sekarang
+                Tingkatkan Sekarang
               </button>
             </div>
 

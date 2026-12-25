@@ -1,121 +1,270 @@
 "use client";
-import { useEffect, useState } from "react";
-import PremiumPaywall from '@/components/landing';
+import { useState, useEffect } from "react";
 
-
-const CustomTooltip = ({ active, payload, label }) => {
-  if (!active || !payload?.length) return null;
+function Card({ title, children, className = "", action }) {
   return (
-    <div className="bg-white border border-slate-200 rounded-lg shadow-lg p-3 text-xs">
-      <p className="font-semibold text-slate-700 mb-1">{label}</p>
-      {payload.map((p, i) => (
-        <p key={i} style={{ color: p.color }}>{p.name}: <b>{p.value?.toLocaleString()}</b></p>
+    <div className={`bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden ${className}`}>
+      {title && (
+        <div className="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
+          <h3 className="text-sm font-semibold text-slate-700">{title}</h3>
+          {action}
+        </div>
+      )}
+      <div className="p-5">{children}</div>
+    </div>
+  );
+}
+
+// Ikon-ikon kecil sebagai SVG inline (biar tidak perlu install icon library)
+const Icons = {
+  Utama: (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <polyline points="3 17 9 11 13 15 21 7" />
+      <polyline points="14 7 21 7 21 14" />
+    </svg>
+  ),
+  Sentimen: (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+    <circle cx="12" cy="12" r="9" />
+    <path d="M8 14s1.5 2 4 2 4-2 4-2" />
+    <line x1="9" y1="9" x2="9.01" y2="9" />
+    <line x1="15" y1="9" x2="15.01" y2="9" />
+  </svg>
+),
+  Aktor: (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <circle cx="6" cy="6" r="2.5" />
+      <circle cx="18" cy="6" r="2.5" />
+      <circle cx="12" cy="18" r="2.5" />
+      <line x1="8" y1="7.5" x2="11" y2="16" />
+      <line x1="16" y1="7.5" x2="13" y2="16" />
+      <line x1="8.5" y1="6" x2="15.5" y2="6" />
+    </svg>
+  ),
+  Tren: (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <line x1="4" y1="20" x2="4" y2="10" />
+      <line x1="10" y1="20" x2="10" y2="4" />
+      <line x1="16" y1="20" x2="16" y2="14" />
+      <line x1="2" y1="20" x2="22" y2="20" />
+    </svg>
+  ),
+  Media: (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <line x1="3" y1="9" x2="21" y2="9" />
+      <line x1="8" y1="14" x2="16" y2="14" />
+      <line x1="8" y1="17" x2="13" y2="17" />
+    </svg>
+  ),
+};
+
+const MiniBarChart = () => {
+  const bars = [40, 55, 35, 70, 60, 85, 50, 65];
+  return (
+    <div className="flex items-end gap-1 h-16">
+      {bars.map((h, i) => (
+        <div
+          key={i}
+          className="w-2.5 rounded-sm bg-indigo-400"
+          style={{ height: `${h}%`, opacity: 0.5 + (i / bars.length) * 0.5 }}
+        />
       ))}
     </div>
   );
 };
 
-function Card({ title, children, className = "" }) {
-  return (
-    <div className={`bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden ${className}`}>
-      {title && (
-        <div className="px-5 py-3 border-b border-slate-100 flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-indigo-500 inline-block" />
-          <h3 className="text-sm font-semibold text-slate-700">{title}</h3>
-        </div>
-      )}
-      <div className="p-4">{children}</div>
-    </div>
-  );
-}
-
-function Skeleton({ h = "h-48" }) {
-  return <div className={`animate-pulse bg-slate-100 rounded-lg ${h} w-full`} />;
-}
-
-function useESData(type, filters) {
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  const filtersKey = `${type}-${filters?.from}-${filters?.to}-${filters?.topik}-${filters?.sdg}-${filters?.sentimen}-${filters?.lucene}-${filters?._refreshTrigger}`;
-
-  useEffect(() => {
-    if (!filters?.from) return; 
-
-    const params = new URLSearchParams();
-    params.append("type", type);
-    params.append("from", filters.from);
-    params.append("to", filters.to ?? "now");
-    params.append("topik", filters.topik ?? "$__all");
-    params.append("sentimen", filters.sentimen ?? "$__all");
-    params.append("lucene", filters.lucene ?? "*");
-
-    setLoading(true);
-    fetch(`/api/elasticsearch?${params.toString()}`)
-      .then((r) => r.json())
-      .then((d) => { setData(d); setLoading(false); })
-      .catch((e) => { setError(e.message); setLoading(false); });
-
-  }, [filtersKey]);
-
-  return { data, loading, error };
-}
-
-
 export default function LandingPage({ setActiveMenu }) {
+  const [statTotal, setStatTotal] = useState(null);
+
+  // Opsional: ambil total berita beneran dari API stat, fallback ke placeholder
+  useEffect(() => {
+    fetch(`/api/elasticsearch?type=stat&from=now-7d&to=now&topik=$__all&sentimen=$__all&lucene=*`)
+      .then((r) => r.json())
+      .then((d) => {
+        const total = d?.hits?.total?.value;
+        if (total) setStatTotal(total);
+      })
+      .catch(() => {});
+  }, []);
+
+  const formattedTotal = statTotal
+    ? statTotal >= 1000
+      ? `${(statTotal / 1000).toFixed(1)}K`
+      : statTotal
+    : "2.4K";
+
   const menuCards = [
-    { name: 'Utama', icon: '📊', desc: 'Ringkasan keseluruhan metrik analitik' },
-    { name: 'Sentimen', icon: '🎭', desc: 'Analisis opini positif, netral, dan negatif' },
-    { name: 'Aktor & Jaringan', icon: '🕸️', desc: 'Peta relasi tokoh dan organisasi' },
-    { name: 'Tren Isu', icon: '📈', desc: 'Pergerakan topik berita dari waktu ke waktu' },
-    { name: 'Sumber Media', icon: '📰', desc: 'Distribusi dan dominasi portal berita' },
+    {
+      key: "Utama",
+      icon: Icons.Utama,
+      title: "Utama",
+      desc: "Ringkasan volume berita, jumlah sumber, dan tren harian.",
+    },
+    {
+      key: "Sentimen",
+      icon: Icons.Sentimen,
+      title: "Sentimen",
+      desc: "Analisis polaritas pemberitaan positif/negatif dan deteksi emosi.",
+    },
+    {
+      key: "Aktor & Jaringan",
+      icon: Icons.Aktor,
+      title: "Aktor & Jaringan",
+      desc: "Profil tokoh publik, organisasi berpengaruh, dan sebaran lokasi.",
+    },
+    {
+      key: "Tren Isu",
+      icon: Icons.Tren,
+      title: "Tren Isu",
+      desc: "Topik hangat, kata kunci dominan, dan pemetaan indikator SDG.",
+    },
+    {
+      key: "Sumber Media",
+      icon: Icons.Media,
+      title: "Sumber Media",
+      desc: "Analisis kontribusi outlet berita mainstream vs media lokal.",
+    },
   ];
 
   return (
-    <main className="flex-1 overflow-y-auto p-6 flex flex-col items-center justify-center min-h-[80vh]">
-      
-      {/* ── KOTAK UTAMA (Mengikuti gaya border-gray-200, shadow-sm, dan rounded-xl) ── */}
-      <div className="bg-white rounded-xl p-6 md:p-8 mx-auto w-full shadow-sm border border-gray-200 flex flex-col">
-        
-        {/* ── HEADER SECTION ── */}
-        <div className="flex flex-col items-center justify-center pb-6 border-b border-gray-100 mb-6 text-center">
-          <div className="flex items-center gap-2 mb-2">
-            <span className="text-2xl"></span>
-            <h1 className="text-xl md:text-2xl font-semibold text-gray-800 leading-tight">
-              Selamat Datang di xPlore
-            </h1>
+    <main className="flex-1 overflow-y-auto p-6 bg-gray-50">
+      <div className="max-w-6xl mx-auto flex flex-col gap-6">
+
+        {/* ── BANNER UNGU ── */}
+        <div className="relative overflow-hidden rounded-2xl px-8 py-10 text-white shadow-sm"
+             style={{ background: "linear-gradient(135deg, #7C3AED, #A78BFA)" }}>
+          {/* dekorasi pattern halus di background */}
+          <div
+            className="absolute inset-0 opacity-10 pointer-events-none"
+            style={{
+              backgroundImage:
+                "radial-gradient(circle, white 1px, transparent 1px)",
+              backgroundSize: "20px 20px",
+            }}
+          />
+          <div className="relative flex items-start justify-between gap-4 flex-wrap">
+            <div>
+              <h1 className="text-2xl md:text-3xl font-bold mb-2">
+                Selamat Datang di xPlore
+              </h1>
+              <p className="text-violet-100 text-sm md:text-base max-w-xl">
+                Panduan ringkas navigasi dashboard, filter data, dan analisis berbasis AI.
+              </p>
+            </div>
+            <span className="flex items-center gap-1.5 bg-white/15 backdrop-blur px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <polyline points="3 17 9 11 13 15 21 7" />
+              </svg>
+              Platform Status: Aktif
+            </span>
           </div>
-          <span className="text-sm text-violet-500 font-medium">
-            Platform Analitik Berita & Media
-          </span>
-          <p className="text-gray-500 text-xs mt-3 max-w-md leading-relaxed">
-            Pilih salah satu panel di bawah ini untuk mulai memantau sentimen publik, jaringan aktor, dan tren isu secara real-time.
-          </p>
         </div>
 
-        {/* ── MENU GRID (Gaya hover dan border persis seperti tombol Insight) ── */}
-        <div className="flex flex-wrap gap-4 justify-center items-center">
-          {menuCards.map((menu) => (
-            <button
-              key={menu.name}
-              onClick={() => setActiveMenu(menu.name)}
-              className="text-left bg-white border border-gray-200 hover:bg-violet-50 hover:border-violet-300 group flex flex-col gap-2 px-4 py-4 rounded-lg transition-colors shadow-sm"
-            >
-              <div className="flex items-center gap-2 mb-1">
-                <span className="text-lg group-hover:scale-110 transition-transform">
+        {/* ── PANDUAN PENGGUNAAN ── */}
+        <Card title="Panduan Penggunaan Dashboard">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+
+            {/* Langkah 1 — Filter Global */}
+            <div className="flex flex-col h-full gap-3">
+              <div className="flex flex-col gap-2">
+                <div className="flex flex-wrap gap-2">
+                  <span className="flex items-center gap-1.5 text-xs bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-600">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <rect x="3" y="4" width="18" height="18" rx="2" />
+                      <line x1="3" y1="10" x2="21" y2="10" />
+                    </svg>
+                    Last 7 days
+                  </span>
+                  <span className="text-xs bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-600">
+                    Semua Topik
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <span className="text-xs bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-600">
+                    Semua SDG
+                  </span>
+                  <span className="text-xs bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-600">
+                    Semua Sentimen
+                  </span>
+                </div>
+              </div>
+              <div className="mt-auto">
+                <p className="text-sm font-semibold text-slate-700">
+                  1. Gunakan Filter Global
+                </p>
+                <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+                  Pilih rentang waktu, topik, SDG, atau sentimen di bagian atas untuk memperbarui seluruh data.
+                </p>
+              </div>
+            </div>
+
+            {/* Langkah 2 — Intisari Otomatis */}
+            <div className="flex flex-col h-full gap-3">
+              <div className="flex-1 flex items-center">
+                <button className="flex items-center gap-1.5 bg-white border border-gray-200 hover:bg-violet-50 hover:text-violet-600 hover:border-violet-300 text-gray-700 text-xs font-medium px-3 py-2 rounded-lg">
+                  ✨ Generate
+                </button>
+              </div>
+              <div className="mt-auto">
+                <p className="text-sm font-semibold text-slate-700">
+                  2. Intisari Otomatis (AI Insight)
+                </p>
+                <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+                  Klik tombol Generate pada modul Intisari untuk rangkuman narasi otomatis berbasis Gemini AI.
+                </p>
+              </div>
+            </div>
+
+            {/* Langkah 3 — Grafik Interaktif */}
+            <div className="flex flex-col h-full gap-3">
+              <div className="flex-1 flex items-center">
+                <MiniBarChart />
+              </div>
+              <div className="mt-auto">
+                <p className="text-sm font-semibold text-slate-700">
+                  3. Grafik Interaktif
+                </p>
+                <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+                  Arahkan kursor atau klik elemen grafik untuk melihat rincian angka dan mem-filter data lebih dalam.
+                </p>
+              </div>
+            </div>
+
+          </div>
+        </Card>
+
+        {/* ── JELAJAHI HALAMAN DASHBOARD ── */}
+        <Card title="Jelajahi Halaman Dashboard">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+            {menuCards.map((menu) => (
+              <button
+                key={menu.key}
+                onClick={() => setActiveMenu(menu.key)}
+                className="text-left bg-white border border-slate-200 hover:border-violet-300 hover:shadow-md group flex flex-col gap-3 p-4 rounded-xl transition-all"
+              >
+                <span className="w-9 h-9 rounded-lg bg-violet-50 text-violet-600 flex items-center justify-center group-hover:bg-violet-100 transition-colors">
                   {menu.icon}
                 </span>
-                <h3 className="text-sm font-semibold text-gray-700 group-hover:text-violet-600 transition-colors">
-                  {menu.name}
-                </h3>
-              </div>
-              <p className="text-xs text-gray-400 group-hover:text-violet-500/80 leading-relaxed transition-colors">
-                {menu.desc}
-              </p>
-            </button>
-          ))}
-        </div>
+                <div>
+                  <h3 className="text-sm font-semibold text-slate-700 group-hover:text-violet-600 transition-colors">
+                    {menu.title}
+                  </h3>
+                  <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+                    {menu.desc}
+                  </p>
+                </div>
+                <span className="text-xs font-medium text-violet-500 flex items-center gap-1 mt-auto">
+                  Buka
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                    <line x1="5" y1="12" x2="19" y2="12" />
+                    <polyline points="12 5 19 12 12 19" />
+                  </svg>
+                </span>
+              </button>
+            ))}
+          </div>
+        </Card>
 
       </div>
     </main>

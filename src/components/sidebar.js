@@ -27,7 +27,7 @@ export default function Sidebar({ isOpen, activeMenu, setActiveMenu }) {
         <div className="px-6 py-5 flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl flex items-center justify-center"
                style={{ background: "linear-gradient(135deg, #7C3AED, #A78BFA)" }}>
-            <img src="/grafana_icon.svg" alt="" className="w-5 h-5 brightness-200" />
+            <img src="/grafana_icon.svg" alt="" className="w-5 h-5 brightness-100" />
           </div>
           <h1 className="text-base font-bold text-gray-900">xPlore</h1>
         </div>
@@ -35,7 +35,7 @@ export default function Sidebar({ isOpen, activeMenu, setActiveMenu }) {
         <div className="flex-1 overflow-y-auto px-3">
 
           <div className="mb-6">
-            <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3 px-3">Bookmarks</h3>
+            <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3 px-3">Halaman Tersimpan</h3>
             <ul className="space-y-1">
               {menus.filter(m => m.isBookmarked).map(menu => (
                 <li
@@ -53,7 +53,7 @@ export default function Sidebar({ isOpen, activeMenu, setActiveMenu }) {
                 <li className="flex gap-3 px-3">
                   <span className="w-1.5 h-1.5 rounded-full bg-gray-200 mt-1.5 shrink-0" />
                   <span className="text-xs text-gray-400 leading-relaxed">
-                    Other bookmarked pages will appear here
+                    Halaman yang ditandai akan muncul di sini.
                   </span>
                 </li>
               )}
